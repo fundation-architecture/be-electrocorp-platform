@@ -1,6 +1,9 @@
 package com.electrocorp.electrocorpplatform.shared.infrastructure.integration;
 
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyMonitoringContextFacade;
 import com.electrocorp.electrocorpplatform.shared.contracts.iam.IamContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -29,5 +32,40 @@ public class RemoteContractsAutoConfiguration {
             @Value("${electrocorp.services.iam.access-cache:10s}") Duration accessCacheTtl
     ) {
         return new HttpIamContextFacade(new InternalServiceClient(builder, "iam-service", url, timeout), accessCacheTtl);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(DeviceControlContextFacade.class)
+    @ConditionalOnProperty(name = "electrocorp.services.core.url")
+    public DeviceControlContextFacade httpDeviceControlContextFacade(
+            RestClient.Builder builder,
+            @Value("${electrocorp.services.core.url}") String url,
+            @Value("${electrocorp.services.timeout:3s}") Duration timeout
+    ) {
+        return new HttpDeviceControlContextFacade(new InternalServiceClient(builder, "core-service", url, timeout));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(EnergyMonitoringContextFacade.class)
+    @ConditionalOnProperty(name = "electrocorp.services.energy-monitoring.url")
+    public EnergyMonitoringContextFacade httpEnergyMonitoringContextFacade(
+            RestClient.Builder builder,
+            @Value("${electrocorp.services.energy-monitoring.url}") String url,
+            @Value("${electrocorp.services.timeout:3s}") Duration timeout
+    ) {
+        return new HttpEnergyMonitoringContextFacade(
+                new InternalServiceClient(builder, "energy-monitoring-service", url, timeout));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(NotificationsContextFacade.class)
+    @ConditionalOnProperty(name = "electrocorp.services.notifications.url")
+    public NotificationsContextFacade httpNotificationsContextFacade(
+            RestClient.Builder builder,
+            @Value("${electrocorp.services.notifications.url}") String url,
+            @Value("${electrocorp.services.timeout:3s}") Duration timeout
+    ) {
+        return new HttpNotificationsContextFacade(
+                new InternalServiceClient(builder, "notifications-service", url, timeout));
     }
 }
