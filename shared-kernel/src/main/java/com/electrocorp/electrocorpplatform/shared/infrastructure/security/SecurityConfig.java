@@ -37,7 +37,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/**",
                                 "/api/v1/marketing/**",
                                 "/api/v1/newsletter/**",
-                                "/api/v1/translations"
+                                "/api/v1/translations",
+                                "/actuator/health",
+                                "/internal/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

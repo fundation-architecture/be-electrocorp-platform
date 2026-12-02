@@ -18,6 +18,11 @@
     <dependencies>
         <dependency>
             <groupId>com.electrocorp</groupId>
+            <artifactId>iam-service</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.electrocorp</groupId>
             <artifactId>core-service</artifactId>
             <scope>test</scope>
         </dependency>
