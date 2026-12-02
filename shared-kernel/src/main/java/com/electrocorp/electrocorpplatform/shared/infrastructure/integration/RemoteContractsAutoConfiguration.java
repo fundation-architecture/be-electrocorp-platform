@@ -1,5 +1,6 @@
 package com.electrocorp.electrocorpplatform.shared.infrastructure.integration;
 
+import com.electrocorp.electrocorpplatform.shared.contracts.core.CoreOwnershipFacade;
 import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
 import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyMonitoringContextFacade;
 import com.electrocorp.electrocorpplatform.shared.contracts.iam.IamContextFacade;
@@ -43,6 +44,17 @@ public class RemoteContractsAutoConfiguration {
             @Value("${electrocorp.services.timeout:3s}") Duration timeout
     ) {
         return new HttpDeviceControlContextFacade(new InternalServiceClient(builder, "core-service", url, timeout));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(CoreOwnershipFacade.class)
+    @ConditionalOnProperty(name = "electrocorp.services.core.url")
+    public CoreOwnershipFacade httpCoreOwnershipFacade(
+            RestClient.Builder builder,
+            @Value("${electrocorp.services.core.url}") String url,
+            @Value("${electrocorp.services.timeout:3s}") Duration timeout
+    ) {
+        return new HttpCoreOwnershipFacade(new InternalServiceClient(builder, "core-service", url, timeout));
     }
 
     @Bean
