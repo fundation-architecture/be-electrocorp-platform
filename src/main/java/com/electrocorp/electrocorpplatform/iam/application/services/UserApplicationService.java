@@ -2,7 +2,7 @@ package com.electrocorp.electrocorpplatform.iam.application.services;
 
 import com.electrocorp.electrocorpplatform.iam.application.commandservices.UserCommandService;
 import com.electrocorp.electrocorpplatform.iam.application.queryservices.UserQueryService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.AccessProfile;
 import com.electrocorp.electrocorpplatform.iam.domain.model.commands.AssignAccessProfileCommand;
 import com.electrocorp.electrocorpplatform.iam.domain.model.commands.UpdateProfileCommand;

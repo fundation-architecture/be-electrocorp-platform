@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.iam.interfaces.rest.resources;
 
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 
 import java.util.Set;
 

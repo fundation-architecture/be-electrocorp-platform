@@ -11,7 +11,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import com.electrocorp.electrocorpplatform.iam.infrastructure.security.JwtAuthenticationFilter;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.JwtAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {

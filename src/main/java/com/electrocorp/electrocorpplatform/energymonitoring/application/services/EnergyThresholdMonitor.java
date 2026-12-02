@@ -4,7 +4,7 @@ import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.EnergyR
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.events.EnergyThresholdExceededEvent;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.specifications.HighConsumptionSpecification;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import com.electrocorp.electrocorpplatform.shared.application.events.DomainEventPublisher;
 import org.springframework.stereotype.Component;
 

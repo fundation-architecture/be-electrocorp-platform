@@ -1,18 +1,18 @@
 package com.electrocorp.electrocorpplatform.notifications.application.internal.eventhandlers;
 
-import com.electrocorp.electrocorpplatform.billing.interfaces.events.PaymentRegisteredIntegrationEvent;
-import com.electrocorp.electrocorpplatform.billing.interfaces.events.SubscriptionActivatedIntegrationEvent;
-import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.events.DeviceCreatedIntegrationEvent;
-import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.events.OperationModeActivatedIntegrationEvent;
-import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.events.EnergyThresholdExceededIntegrationEvent;
-import com.electrocorp.electrocorpplatform.iam.interfaces.events.UserRegisteredIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.PaymentRegisteredIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.SubscriptionActivatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.DeviceCreatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.OperationModeActivatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.EnergyThresholdExceededIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.UserRegisteredIntegrationEvent;
 import com.electrocorp.electrocorpplatform.notifications.application.services.NotificationApplicationService;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.Alert;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.commands.CreateAlertCommand;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.valueobjects.RuleScopeType;
-import com.electrocorp.electrocorpplatform.servicemanagement.interfaces.events.MaintenanceTicketCreatedIntegrationEvent;
-import com.electrocorp.electrocorpplatform.servicemanagement.interfaces.events.SupportTicketCreatedIntegrationEvent;
-import com.electrocorp.electrocorpplatform.workplace.interfaces.events.DeviceAssignedToRoomIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.MaintenanceTicketCreatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.SupportTicketCreatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.DeviceAssignedToRoomIntegrationEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;

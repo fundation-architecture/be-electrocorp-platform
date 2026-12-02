@@ -2,8 +2,7 @@ package com.electrocorp.electrocorpplatform.energymonitoring.application.service
 
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.factories.EnergyReadingFactory;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.EnergyReadingStatus;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.ActiveAlertsOverview;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.events.EnergyThresholdExceededEvent;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.specifications.HighConsumptionSpecification;
@@ -13,7 +12,6 @@ import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +28,7 @@ class EnergyThresholdMonitorTest {
     private final HighConsumptionSpecification specification = new HighConsumptionSpecification(new BigDecimal("1000"));
     private final EnergyReadingFactory factory = new EnergyReadingFactory(specification);
     private final DomainEventPublisher publisher = mock(DomainEventPublisher.class);
-    private final EnergyThresholdMonitor monitor = new EnergyThresholdMonitor(publisher, specification, userId -> null);
+    private final EnergyThresholdMonitor monitor = new EnergyThresholdMonitor(publisher, specification, new StubNotificationsContextFacade());
 
     @Test
     void readingAboveTheConfiguredLimitPublishesTheEventOnceWithUserAndDevice() {
@@ -59,17 +57,7 @@ class EnergyThresholdMonitorTest {
 
     @Test
     void readingAboveTheUserLimitIsMarkedHighAndCarriesThatLimit() {
-        NotificationsContextFacade limits = new NotificationsContextFacade() {
-            @Override
-            public ActiveAlertsOverview getActiveAlertsOverview(Long userId) {
-                return ActiveAlertsOverview.empty();
-            }
-
-            @Override
-            public Optional<BigDecimal> findConsumptionLimitWatts(Long userId, Long deviceId) {
-                return Optional.of(new BigDecimal("600"));
-            }
-        };
+        NotificationsContextFacade limits = StubNotificationsContextFacade.withConsumptionLimit("600");
         EnergyThresholdMonitor monitorWithUserLimit = new EnergyThresholdMonitor(publisher, specification, limits);
         EnergyReading reading = reading(new BigDecimal("750"));
 
@@ -85,17 +73,7 @@ class EnergyThresholdMonitorTest {
 
     @Test
     void readingBelowTheUserLimitStaysNormal() {
-        EnergyThresholdMonitor monitorWithUserLimit = new EnergyThresholdMonitor(publisher, specification, new NotificationsContextFacade() {
-            @Override
-            public ActiveAlertsOverview getActiveAlertsOverview(Long userId) {
-                return ActiveAlertsOverview.empty();
-            }
-
-            @Override
-            public Optional<BigDecimal> findConsumptionLimitWatts(Long userId, Long deviceId) {
-                return Optional.of(new BigDecimal("600"));
-            }
-        });
+        EnergyThresholdMonitor monitorWithUserLimit = new EnergyThresholdMonitor(publisher, specification, StubNotificationsContextFacade.withConsumptionLimit("600"));
         EnergyReading reading = reading(new BigDecimal("450"));
 
         monitorWithUserLimit.applyUserLimit(reading);

@@ -2,8 +2,11 @@ package com.electrocorp.electrocorpplatform.notifications.application.internal.f
 
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.AlertRule;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.valueobjects.RuleScopeType;
+import com.electrocorp.electrocorpplatform.notifications.application.commandservices.NotificationCommandService;
 import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRepository;
+import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRuleProfileRepository;
 import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRuleRepository;
+import com.electrocorp.electrocorpplatform.notifications.domain.repositories.NotificationPreferenceRepository;
 import com.electrocorp.electrocorpplatform.notifications.domain.services.AlertRulePolicyService;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +26,13 @@ class ConsumptionLimitFacadeTest {
 
     private final AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
     private final NotificationsContextFacadeImpl facade =
-            new NotificationsContextFacadeImpl(mock(AlertRepository.class), ruleRepository);
+            new NotificationsContextFacadeImpl(
+                    mock(AlertRepository.class),
+                    ruleRepository,
+                    mock(AlertRuleProfileRepository.class),
+                    mock(NotificationPreferenceRepository.class),
+                    mock(NotificationCommandService.class)
+            );
 
     @Test
     void returnsTheLowestWattsLimitThatAppliesToTheDevice() {

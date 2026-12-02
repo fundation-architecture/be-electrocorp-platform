@@ -2,8 +2,8 @@ package com.electrocorp.electrocorpplatform.reporting.interfaces.rest.controller
 
 import com.electrocorp.electrocorpplatform.reporting.application.services.PlatformInsightApplicationService;
 import com.electrocorp.electrocorpplatform.reporting.interfaces.rest.resources.PlatformSummaryResource;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

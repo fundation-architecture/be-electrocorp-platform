@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.iam.domain.services;
 
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.AccessProfile;
 import org.springframework.stereotype.Service;
 

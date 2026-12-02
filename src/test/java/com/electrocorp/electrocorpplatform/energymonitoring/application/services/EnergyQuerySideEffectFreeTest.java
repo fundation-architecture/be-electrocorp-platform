@@ -1,15 +1,14 @@
 package com.electrocorp.electrocorpplatform.energymonitoring.application.services;
 
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceControlContextFacade;
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceSnapshot;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceSnapshot;
 import com.electrocorp.electrocorpplatform.energymonitoring.infrastructure.cache.NoOpConsumptionSummaryCache;
 import com.electrocorp.electrocorpplatform.energymonitoring.infrastructure.tariff.ConfigurableTariffProvider;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.repositories.EnergyReadingRepository;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.services.CurrentConsumptionService;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.services.EnergyCostCalculator;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.services.MonthlyCostProjectionService;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.ActiveAlertsOverview;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -33,7 +32,7 @@ class EnergyQuerySideEffectFreeTest {
 
     private final EnergyReadingRepository energyReadingRepository = mock(EnergyReadingRepository.class);
     private final DeviceControlContextFacade deviceControlContextFacade = mock(DeviceControlContextFacade.class);
-    private final NotificationsContextFacade notificationsContextFacade = userId -> ActiveAlertsOverview.empty();
+    private final NotificationsContextFacade notificationsContextFacade = new StubNotificationsContextFacade();
     private final EnergyMonitoringApplicationService queryService = new EnergyMonitoringApplicationService(
             energyReadingRepository,
             deviceControlContextFacade,

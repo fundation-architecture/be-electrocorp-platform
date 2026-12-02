@@ -33,8 +33,8 @@ import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.rest.resourc
 import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.rest.resources.UpdateDeviceStatusResource;
 import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.rest.resources.UpdateDeviceGroupResource;
 import com.electrocorp.electrocorpplatform.devicecontrol.interfaces.rest.transform.*;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

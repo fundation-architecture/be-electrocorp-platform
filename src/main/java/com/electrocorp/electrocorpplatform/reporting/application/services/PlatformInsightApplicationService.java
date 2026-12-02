@@ -10,16 +10,15 @@ import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.aggregates
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceGroupRepository;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceRepository;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.RoutineRepository;
-import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
-import com.electrocorp.electrocorpplatform.energymonitoring.domain.repositories.EnergyReadingRepository;
-import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.Alert;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRepository;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRuleRepository;
 import com.electrocorp.electrocorpplatform.shared.domain.valueobjects.UserPlatformSummary;
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.model.aggregates.MaintenanceTicket;
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.model.aggregates.SupportTicket;
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.repositories.MaintenanceTicketRepository;
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.repositories.SupportTicketRepository;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyMonitoringContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyReadingSnapshot;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsOverview;
 import com.electrocorp.electrocorpplatform.shared.domain.valueobjects.EnergyUsage;
 import com.electrocorp.electrocorpplatform.shared.domain.valueobjects.UserId;
 import com.electrocorp.electrocorpplatform.workplace.domain.model.aggregates.DeviceAssignment;
@@ -51,14 +50,13 @@ public class PlatformInsightApplicationService {
     private final RoutineRepository routineRepository;
     private final DeviceGroupRepository deviceGroupRepository;
 
-    private final EnergyReadingRepository energyReadingRepository;
+    private final EnergyMonitoringContextFacade energyMonitoringContextFacade;
 
     private final LocationRepository locationRepository;
     private final RoomRepository roomRepository;
     private final DeviceAssignmentRepository deviceAssignmentRepository;
 
-    private final AlertRepository alertRepository;
-    private final AlertRuleRepository alertRuleRepository;
+    private final NotificationsContextFacade notificationsContextFacade;
 
     private final SupportTicketRepository supportTicketRepository;
     private final MaintenanceTicketRepository maintenanceTicketRepository;
@@ -71,13 +69,13 @@ public class PlatformInsightApplicationService {
         List<Routine> routines = routineRepository.findByUserId(userId);
         List<DeviceGroup> groups = deviceGroupRepository.findByUserId(userId);
 
-        List<EnergyReading> readings = energyReadingRepository.findByUserIdOrderByRecordedAtDesc(userId);
+        List<EnergyReadingSnapshot> readings = energyMonitoringContextFacade.findLatestReadings(userId);
 
         List<Location> locations = locationRepository.findByUserId(userId);
         List<Room> rooms = findRoomsFromLocations(locations);
         List<DeviceAssignment> assignments = findAssignmentsFromLocations(locations);
 
-        List<Alert> alerts = alertRepository.findByUserId(userId);
+        NotificationsOverview notifications = notificationsContextFacade.getNotificationsOverview(userId);
 
         List<SupportTicket> supportTickets = supportTicketRepository.findByUserId(userId);
         List<MaintenanceTicket> maintenanceTickets = maintenanceTicketRepository.findByUserId(userId);
@@ -88,7 +86,7 @@ public class PlatformInsightApplicationService {
                 buildDeviceSnapshot(devices, routines, groups),
                 buildWorkplaceSnapshot(devices, locations, rooms, assignments),
                 buildEnergySnapshot(readings),
-                buildNotificationSnapshot(userId, alerts),
+                buildNotificationSnapshot(notifications),
                 buildServiceSnapshot(supportTickets, maintenanceTickets)
         );
     }
@@ -164,7 +162,7 @@ public class PlatformInsightApplicationService {
         );
     }
 
-    private UserPlatformSummary.EnergySnapshot buildEnergySnapshot(List<EnergyReading> readings) {
+    private UserPlatformSummary.EnergySnapshot buildEnergySnapshot(List<EnergyReadingSnapshot> readings) {
         if (readings.isEmpty()) {
             return new UserPlatformSummary.EnergySnapshot(
                     EnergyUsage.zero(),
@@ -177,7 +175,7 @@ public class PlatformInsightApplicationService {
         }
 
         BigDecimal totalWatts = readings.stream()
-                .map(EnergyReading::getWatts)
+                .map(EnergyReadingSnapshot::watts)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal averageWatts = totalWatts.divide(
@@ -186,13 +184,13 @@ public class PlatformInsightApplicationService {
                 RoundingMode.HALF_UP
         );
 
-        EnergyReading highestReading = readings.stream()
-                .max(Comparator.comparing(EnergyReading::getWatts))
+        EnergyReadingSnapshot highestReading = readings.stream()
+                .max(Comparator.comparing(EnergyReadingSnapshot::watts))
                 .orElse(null);
 
         BigDecimal highestWatts = highestReading == null
                 ? BigDecimal.ZERO
-                : highestReading.getWatts();
+                : highestReading.watts();
 
         EnergyUsage totalUsage = EnergyUsage.of(totalWatts);
 
@@ -201,30 +199,17 @@ public class PlatformInsightApplicationService {
                 EnergyUsage.of(averageWatts),
                 EnergyUsage.of(highestWatts),
                 totalUsage.classify(),
-                highestReading == null ? null : highestReading.getDeviceId(),
-                highestReading == null ? null : highestReading.getDeviceName()
+                highestReading == null ? null : highestReading.deviceId(),
+                highestReading == null ? null : highestReading.deviceName()
         );
     }
 
-    private UserPlatformSummary.NotificationSnapshot buildNotificationSnapshot(
-            Long userId,
-            List<Alert> alerts
-    ) {
-        int unreadAlerts = (int) alerts.stream()
-                .filter(alert -> !Boolean.TRUE.equals(alert.getReadStatus()))
-                .count();
-
-        int criticalAlerts = (int) alerts.stream()
-                .filter(alert -> "CRITICAL".equalsIgnoreCase(alert.getLevel()))
-                .count();
-
-        int rules = alertRuleRepository.findByUserId(userId).size();
-
+    private UserPlatformSummary.NotificationSnapshot buildNotificationSnapshot(NotificationsOverview notifications) {
         return new UserPlatformSummary.NotificationSnapshot(
-                alerts.size(),
-                unreadAlerts,
-                criticalAlerts,
-                rules
+                notifications.totalAlerts(),
+                notifications.unreadAlerts(),
+                notifications.criticalAlerts(),
+                notifications.alertRules()
         );
     }
 

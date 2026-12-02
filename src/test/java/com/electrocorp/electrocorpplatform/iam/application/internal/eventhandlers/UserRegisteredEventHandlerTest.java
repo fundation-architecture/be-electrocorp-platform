@@ -1,7 +1,7 @@
 package com.electrocorp.electrocorpplatform.iam.application.internal.eventhandlers;
 
 import com.electrocorp.electrocorpplatform.iam.domain.model.events.UserRegisteredEvent;
-import com.electrocorp.electrocorpplatform.iam.interfaces.events.UserRegisteredIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.UserRegisteredIntegrationEvent;
 import com.electrocorp.electrocorpplatform.shared.application.events.IntegrationEventPublisher;
 import org.junit.jupiter.api.Test;
 

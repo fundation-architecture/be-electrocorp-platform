@@ -1,4 +1,5 @@
 package com.electrocorp.electrocorpplatform.devicecontrol.application.services;
+import com.electrocorp.electrocorpplatform.devicecontrol.application.internal.facades.DeviceSnapshotAssembler;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.commands.*;
 import com.electrocorp.electrocorpplatform.devicecontrol.application.results.DeviceGroupDetails;
 import com.electrocorp.electrocorpplatform.devicecontrol.application.results.OperationModeActivationResult;
@@ -9,7 +10,7 @@ import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.aggregates
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.aggregates.OperationMode;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.entities.OperationModeRoutine;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.entities.DeviceGroupDevice;
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceSnapshot;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceSnapshot;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.DeviceStatus;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.OperationModeStatus;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.RoutineAction;
@@ -30,9 +31,8 @@ import com.electrocorp.electrocorpplatform.devicecontrol.domain.services.Routine
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.services.RoutineConflictCheckerService;
 import com.electrocorp.electrocorpplatform.shared.domain.exceptions.ConflictException;
 import com.electrocorp.electrocorpplatform.shared.domain.exceptions.ResourceNotFoundException;
-import com.electrocorp.electrocorpplatform.energymonitoring.application.services.EnergyReadingRecorderService;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRuleProfileRepository;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.NotificationPreferenceRepository;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyMonitoringContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import com.electrocorp.electrocorpplatform.reporting.domain.repositories.EnergyGoalRepository;
 import com.electrocorp.electrocorpplatform.shared.application.events.DomainEventPublisher;
 import com.electrocorp.electrocorpplatform.workplace.domain.model.aggregates.DeviceAssignment;
@@ -60,7 +60,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class DeviceControlApplicationService {
 
-    private final EnergyReadingRecorderService energyReadingRecorderService;
+    private final EnergyMonitoringContextFacade energyMonitoringContextFacade;
     private final DeviceRepository deviceRepository;
     private final RoutineRepository routineRepository;
     private final OperationModeRepository operationModeRepository;
@@ -70,8 +70,7 @@ public class DeviceControlApplicationService {
     private final LocationRepository locationRepository;
     private final RoomRepository roomRepository;
     private final EnergyGoalRepository energyGoalRepository;
-    private final AlertRuleProfileRepository alertRuleProfileRepository;
-    private final NotificationPreferenceRepository notificationPreferenceRepository;
+    private final NotificationsContextFacade notificationsContextFacade;
     private final DomainEventPublisher domainEventPublisher;
     private final DevicePairingCatalogService devicePairingCatalogService;
     private final DevicePolicyService devicePolicyService;
@@ -182,7 +181,7 @@ public class DeviceControlApplicationService {
                     DeviceStatus previousStatus = device.getStatus();
                     device.turnOn();
                     Device savedDevice = deviceRepository.save(device);
-                    energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+                    energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
                     turnedOn.add(savedDevice.getId());
                 }
             });
@@ -194,7 +193,7 @@ public class DeviceControlApplicationService {
                     DeviceStatus previousStatus = device.getStatus();
                     device.turnOff();
                     Device savedDevice = deviceRepository.save(device);
-                    energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+                    energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
                     turnedOff.add(savedDevice.getId());
                 }
             });
@@ -342,7 +341,7 @@ public class DeviceControlApplicationService {
 
         Device savedDevice = deviceRepository.save(device);
 
-        energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+        energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
 
         return savedDevice;
     }
@@ -353,7 +352,7 @@ public class DeviceControlApplicationService {
                 .orElseThrow(() -> new IllegalArgumentException("Device not found."));
 
         if (device.getStatus() == DeviceStatus.ON) {
-            energyReadingRecorderService.closeUsage(DeviceSnapshot.from(device));
+            energyMonitoringContextFacade.closeUsage(DeviceSnapshotAssembler.from(device));
         }
 
         device.markAsRemoved();
@@ -383,7 +382,7 @@ public class DeviceControlApplicationService {
 
         Device savedDevice = deviceRepository.save(device);
 
-        energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+        energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
 
         if (savedDevice.isRemoved()) {
             deviceGroupDeviceRepository.deleteByDeviceId(savedDevice.getId());
@@ -584,7 +583,7 @@ public class DeviceControlApplicationService {
             }
 
             Device savedDevice = deviceRepository.save(device);
-            energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+            energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
         });
 
         int blockedDevices = scopedDevices.size() - applicableDevices.size();
@@ -705,7 +704,7 @@ public class DeviceControlApplicationService {
                 device.markAsRemoved();
             }
             Device savedDevice = deviceRepository.save(device);
-            energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+            energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
             if (savedDevice.isRemoved()) {
                 deviceGroupDeviceRepository.deleteByDeviceId(savedDevice.getId());
                 deleteDirectDeviceRoutines(savedDevice.getUserId(), savedDevice.getId());
@@ -979,7 +978,7 @@ public class DeviceControlApplicationService {
             }
 
             Device savedDevice = deviceRepository.save(device);
-            energyReadingRecorderService.recordStatusTransition(DeviceSnapshot.from(savedDevice), previousStatus == DeviceStatus.ON);
+            energyMonitoringContextFacade.recordStatusTransition(DeviceSnapshotAssembler.from(savedDevice), previousStatus == DeviceStatus.ON);
 
             if (action == RoutineAction.TURN_ON) {
                 turnedOn.add(savedDevice.getId());
@@ -1387,15 +1386,16 @@ public class DeviceControlApplicationService {
 
     private void validateRuleProfile(Long userId, Long ruleProfileId) {
         if (ruleProfileId == null) return;
-        alertRuleProfileRepository.findByIdAndUserId(ruleProfileId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("Rule profile not found."));
+        if (!notificationsContextFacade.ruleProfileBelongsToUser(ruleProfileId, userId)) {
+            throw new IllegalArgumentException("Rule profile not found.");
+        }
     }
 
     private void validatePreference(Long userId, Long preferenceId) {
         if (preferenceId == null) return;
-        notificationPreferenceRepository.findById(preferenceId)
-                .filter(preference -> preference.getUserId().equals(userId))
-                .orElseThrow(() -> new IllegalArgumentException("Notification preference not found."));
+        if (!notificationsContextFacade.preferenceBelongsToUser(preferenceId, userId)) {
+            throw new IllegalArgumentException("Notification preference not found.");
+        }
     }
 
     @SafeVarargs

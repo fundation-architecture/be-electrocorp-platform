@@ -14,8 +14,8 @@ import com.electrocorp.electrocorpplatform.billing.interfaces.rest.transform.Pla
 import com.electrocorp.electrocorpplatform.billing.interfaces.rest.transform.CheckoutSubscriptionCommandFromResourceAssembler;
 import com.electrocorp.electrocorpplatform.billing.interfaces.rest.transform.ProcessPaymentCommandFromResourceAssembler;
 import com.electrocorp.electrocorpplatform.billing.interfaces.rest.transform.SubscriptionResourceFromEntityAssembler;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

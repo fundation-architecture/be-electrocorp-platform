@@ -1,7 +1,7 @@
 package com.electrocorp.electrocorpplatform.servicemanagement.application.internal.eventhandlers;
 
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.model.events.MaintenanceTicketCreatedEvent;
-import com.electrocorp.electrocorpplatform.servicemanagement.interfaces.events.MaintenanceTicketCreatedIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.MaintenanceTicketCreatedIntegrationEvent;
 import com.electrocorp.electrocorpplatform.shared.application.events.IntegrationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,6 +16,15 @@ public class MaintenanceTicketCreatedEventHandler {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(MaintenanceTicketCreatedEvent event) {
-        integrationEventPublisher.publish(MaintenanceTicketCreatedIntegrationEvent.from(event));
+        integrationEventPublisher.publish(toIntegrationEvent(event));
+    }
+
+    private static MaintenanceTicketCreatedIntegrationEvent toIntegrationEvent(MaintenanceTicketCreatedEvent event) {
+        return new MaintenanceTicketCreatedIntegrationEvent(
+                event.userId(),
+                event.ticketId(),
+                event.deviceId(),
+                event.occurredOn()
+        );
     }
 }

@@ -2,8 +2,8 @@ package com.electrocorp.electrocorpplatform.iam.interfaces.rest.controllers;
 
 import com.electrocorp.electrocorpplatform.iam.application.commandservices.UserCommandService;
 import com.electrocorp.electrocorpplatform.iam.application.queryservices.UserQueryService;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import com.electrocorp.electrocorpplatform.iam.domain.model.commands.AssignAccessProfileCommand;
 import com.electrocorp.electrocorpplatform.iam.domain.model.commands.UpdateUiPreferenceCommand;
 import com.electrocorp.electrocorpplatform.iam.interfaces.rest.resources.AssignAccessProfileResource;
