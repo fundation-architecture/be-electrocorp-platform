@@ -18,6 +18,7 @@
     <modules>
         <module>shared-kernel</module>
         <module>iam-service</module>
+        <module>energy-monitoring-service</module>
         <module>core-service</module>
         <module>platform-tests</module>
     </modules>
@@ -38,6 +39,11 @@
             <dependency>
                 <groupId>com.electrocorp</groupId>
                 <artifactId>iam-service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.electrocorp</groupId>
+                <artifactId>energy-monitoring-service</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
