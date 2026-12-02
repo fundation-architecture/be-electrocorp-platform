@@ -14,8 +14,8 @@ import com.electrocorp.electrocorpplatform.notifications.domain.model.queries.Ge
 import com.electrocorp.electrocorpplatform.notifications.domain.model.queries.GetNotificationPreferenceQuery;
 import com.electrocorp.electrocorpplatform.notifications.interfaces.rest.resources.*;
 import com.electrocorp.electrocorpplatform.notifications.interfaces.rest.transform.*;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

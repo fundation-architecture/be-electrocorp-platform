@@ -12,8 +12,8 @@ import com.electrocorp.electrocorpplatform.reporting.interfaces.rest.transform.C
 import com.electrocorp.electrocorpplatform.reporting.interfaces.rest.transform.EnergyGoalResourceFromEntityAssembler;
 import com.electrocorp.electrocorpplatform.reporting.interfaces.rest.transform.ReportingEventResourceFromEntityAssembler;
 import com.electrocorp.electrocorpplatform.reporting.interfaces.rest.transform.UpdateEnergyGoalCommandFromResourceAssembler;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

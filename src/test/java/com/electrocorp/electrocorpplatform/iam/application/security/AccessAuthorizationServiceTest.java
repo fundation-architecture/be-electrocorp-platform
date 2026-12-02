@@ -1,10 +1,14 @@
 package com.electrocorp.electrocorpplatform.iam.application.security;
 
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.AccessProfile;
 import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.User;
 import com.electrocorp.electrocorpplatform.iam.domain.repositories.UserRepository;
+import com.electrocorp.electrocorpplatform.iam.application.internal.facades.IamContextFacadeImpl;
 import com.electrocorp.electrocorpplatform.iam.domain.services.AccessProfilePolicyService;
+
 import com.electrocorp.electrocorpplatform.shared.infrastructure.security.CurrentUserProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
@@ -87,8 +91,7 @@ class AccessAuthorizationServiceTest {
         private final UserRepository userRepository = mock(UserRepository.class);
         private final AccessAuthorizationService service = new AccessAuthorizationService(
                 currentUserProvider,
-                userRepository,
-                new AccessProfilePolicyService()
+                new IamContextFacadeImpl(userRepository, new AccessProfilePolicyService())
         );
     }
 }

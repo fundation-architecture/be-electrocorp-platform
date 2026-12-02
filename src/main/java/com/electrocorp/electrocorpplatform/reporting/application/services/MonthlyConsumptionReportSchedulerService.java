@@ -1,13 +1,11 @@
 package com.electrocorp.electrocorpplatform.reporting.application.services;
 
-import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.User;
-import com.electrocorp.electrocorpplatform.iam.domain.repositories.UserRepository;
-import com.electrocorp.electrocorpplatform.notifications.application.commandservices.NotificationCommandService;
-import com.electrocorp.electrocorpplatform.notifications.domain.model.commands.CreateAlertCommand;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.NotificationPreferenceRepository;
 import com.electrocorp.electrocorpplatform.reporting.application.commandservices.ReportingCommandService;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.aggregates.ConsumptionReport;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.GenerateConsumptionReportCommand;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.IamContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.AlertNotificationRequest;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,10 +21,9 @@ public class MonthlyConsumptionReportSchedulerService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MonthlyConsumptionReportSchedulerService.class);
 
-    private final UserRepository userRepository;
-    private final NotificationPreferenceRepository preferenceRepository;
+    private final IamContextFacade iamContextFacade;
+    private final NotificationsContextFacade notificationsContextFacade;
     private final ReportingCommandService reportingCommandService;
-    private final NotificationCommandService notificationCommandService;
 
     @Scheduled(cron = "${electrocorp.reporting.monthly-cron:0 15 8 1 * *}", zone = "America/Lima")
     public void generatePreviousMonthReports() {
@@ -35,18 +32,10 @@ public class MonthlyConsumptionReportSchedulerService {
     }
 
     void generateReportsForPeriod(LocalDate startDate, LocalDate endDate) {
-        userRepository.findAll()
+        iamContextFacade.findActiveUserIds()
                 .stream()
-                .filter(User::isActive)
-                .filter(this::monthlyEmailEnabled)
-                .forEach(user -> generateReportForUser(user.getId(), startDate, endDate));
-    }
-
-    private boolean monthlyEmailEnabled(User user) {
-        return preferenceRepository.findByUserId(user.getId())
-                .map(preference -> Boolean.TRUE.equals(preference.getMonthlyReportEnabled())
-                        && Boolean.TRUE.equals(preference.getEmailEnabled()))
-                .orElse(true);
+                .filter(notificationsContextFacade::monthlyReportEmailEnabled)
+                .forEach(userId -> generateReportForUser(userId, startDate, endDate));
     }
 
     private void generateReportForUser(Long userId, LocalDate startDate, LocalDate endDate) {
@@ -76,7 +65,7 @@ public class MonthlyConsumptionReportSchedulerService {
                 ? "%s_%s".formatted(startDate, endDate)
                 : report.getId().toString();
 
-        notificationCommandService.handle(new CreateAlertCommand(
+        notificationsContextFacade.createAlert(new AlertNotificationRequest(
                 userId,
                 "Reporte mensual listo",
                 "Tu reporte mensual de consumo del %s al %s ya esta disponible.".formatted(startDate, endDate),

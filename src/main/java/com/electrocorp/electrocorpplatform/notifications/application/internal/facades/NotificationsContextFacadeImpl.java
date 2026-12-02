@@ -1,7 +1,13 @@
 package com.electrocorp.electrocorpplatform.notifications.application.internal.facades;
 
-import com.electrocorp.electrocorpplatform.notifications.application.facades.ActiveAlertsOverview;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.notifications.application.commandservices.NotificationCommandService;
+import com.electrocorp.electrocorpplatform.notifications.domain.model.commands.CreateAlertCommand;
+import com.electrocorp.electrocorpplatform.notifications.domain.repositories.AlertRuleProfileRepository;
+import com.electrocorp.electrocorpplatform.notifications.domain.repositories.NotificationPreferenceRepository;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.ActiveAlertsOverview;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.AlertNotificationRequest;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsOverview;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.Alert;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.AlertRule;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.valueobjects.RuleScopeType;
@@ -26,6 +32,9 @@ public class NotificationsContextFacadeImpl implements NotificationsContextFacad
 
     private final AlertRepository alertRepository;
     private final AlertRuleRepository alertRuleRepository;
+    private final AlertRuleProfileRepository alertRuleProfileRepository;
+    private final NotificationPreferenceRepository notificationPreferenceRepository;
+    private final NotificationCommandService notificationCommandService;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,6 +73,63 @@ public class NotificationsContextFacadeImpl implements NotificationsContextFacad
                 .filter(rule -> rule.appliesTo(RuleScopeType.DEVICE, String.valueOf(deviceId)))
                 .map(AlertRule::getThreshold)
                 .min(Comparator.naturalOrder());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public NotificationsOverview getNotificationsOverview(Long userId) {
+        List<Alert> alerts = alertRepository.findByUserId(userId);
+        int unreadAlerts = (int) alerts.stream()
+                .filter(alert -> !Boolean.TRUE.equals(alert.getReadStatus()))
+                .count();
+        int criticalAlerts = (int) alerts.stream()
+                .filter(alert -> "CRITICAL".equalsIgnoreCase(alert.getLevel()))
+                .count();
+        int rules = alertRuleRepository.findByUserId(userId).size();
+        return new NotificationsOverview(alerts.size(), unreadAlerts, criticalAlerts, rules);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean ruleProfileBelongsToUser(Long ruleProfileId, Long userId) {
+        return alertRuleProfileRepository.findByIdAndUserId(ruleProfileId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean preferenceBelongsToUser(Long preferenceId, Long userId) {
+        return notificationPreferenceRepository.findById(preferenceId)
+                .filter(preference -> preference.getUserId().equals(userId))
+                .isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean monthlyReportEmailEnabled(Long userId) {
+        return notificationPreferenceRepository.findByUserId(userId)
+                .map(preference -> Boolean.TRUE.equals(preference.getMonthlyReportEnabled())
+                        && Boolean.TRUE.equals(preference.getEmailEnabled()))
+                .orElse(true);
+    }
+
+    @Override
+    public void createAlert(AlertNotificationRequest request) {
+        notificationCommandService.handle(new CreateAlertCommand(
+                request.userId(),
+                request.title(),
+                request.message(),
+                request.level(),
+                request.sourceType(),
+                request.sourceId(),
+                request.sourceLabel(),
+                request.eventType(),
+                request.threadKey(),
+                request.evidence(),
+                request.explanation(),
+                request.recommendedAction(),
+                request.severityScore(),
+                request.expiresAt()
+        ));
     }
 
     private LocalDateTime lastTriggeredAt(Alert alert) {

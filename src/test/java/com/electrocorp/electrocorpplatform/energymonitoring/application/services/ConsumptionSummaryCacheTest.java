@@ -1,7 +1,7 @@
 package com.electrocorp.electrocorpplatform.energymonitoring.application.services;
 
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceControlContextFacade;
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceSnapshot;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceSnapshot;
 import com.electrocorp.electrocorpplatform.energymonitoring.application.ports.ConsumptionSummaryCache;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.factories.EnergyReadingFactory;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
@@ -14,8 +14,7 @@ import com.electrocorp.electrocorpplatform.energymonitoring.domain.specification
 import com.electrocorp.electrocorpplatform.energymonitoring.infrastructure.cache.RedisConsumptionSummaryCache;
 import com.electrocorp.electrocorpplatform.energymonitoring.infrastructure.tariff.ConfigurableTariffProvider;
 import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.rest.resources.EnergyDashboardSummaryResource;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.ActiveAlertsOverview;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.NotificationsContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import com.electrocorp.electrocorpplatform.shared.application.events.DomainEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -50,7 +49,7 @@ class ConsumptionSummaryCacheTest {
 
     private final EnergyReadingRepository energyReadingRepository = mock(EnergyReadingRepository.class);
     private final DeviceControlContextFacade deviceControlContextFacade = mock(DeviceControlContextFacade.class);
-    private final NotificationsContextFacade notificationsContextFacade = userId -> ActiveAlertsOverview.empty();
+    private final NotificationsContextFacade notificationsContextFacade = new StubNotificationsContextFacade();
     private final InMemoryConsumptionSummaryCache cache = new InMemoryConsumptionSummaryCache();
 
     @Test
@@ -79,7 +78,7 @@ class ConsumptionSummaryCacheTest {
                 energyReadingRepository,
                 deviceControlContextFacade,
                 new EnergyReadingFactory(),
-                new EnergyThresholdMonitor(mock(DomainEventPublisher.class), new HighConsumptionSpecification(), userId -> null),
+                new EnergyThresholdMonitor(mock(DomainEventPublisher.class), new HighConsumptionSpecification(), new StubNotificationsContextFacade()),
                 cache,
                 new EnergyCostCalculator(new ConfigurableTariffProvider(new BigDecimal("0.75")))
         );

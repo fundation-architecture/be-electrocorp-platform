@@ -1,7 +1,7 @@
 package com.electrocorp.electrocorpplatform.devicecontrol.application.internal.facades;
 
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceControlContextFacade;
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceSnapshot;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceSnapshot;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.DeviceStatus;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +38,7 @@ public class DeviceControlContextFacadeImpl implements DeviceControlContextFacad
     @Transactional(readOnly = true)
     public List<DeviceSnapshot> findDevicesByUserId(Long userId) {
         return deviceRepository.findByUserId(userId).stream()
-                .map(DeviceSnapshot::from)
+                .map(DeviceSnapshotAssembler::from)
                 .toList();
     }
 
@@ -46,7 +46,7 @@ public class DeviceControlContextFacadeImpl implements DeviceControlContextFacad
     @Transactional(readOnly = true)
     public Optional<DeviceSnapshot> findDeviceOfUser(Long deviceId, Long userId) {
         return deviceRepository.findByIdAndUserId(deviceId, userId)
-                .map(DeviceSnapshot::from);
+                .map(DeviceSnapshotAssembler::from);
     }
 
     @Override
@@ -54,7 +54,7 @@ public class DeviceControlContextFacadeImpl implements DeviceControlContextFacad
     public List<DeviceSnapshot> findActiveDevices() {
         return deviceRepository.findAll().stream()
                 .filter(device -> device.getStatus() == DeviceStatus.ON)
-                .map(DeviceSnapshot::from)
+                .map(DeviceSnapshotAssembler::from)
                 .toList();
     }
 }

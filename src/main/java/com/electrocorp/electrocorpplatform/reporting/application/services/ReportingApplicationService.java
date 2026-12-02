@@ -4,8 +4,8 @@ import com.electrocorp.electrocorpplatform.devicecontrol.domain.model.entities.D
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceGroupDeviceRepository;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceGroupRepository;
 import com.electrocorp.electrocorpplatform.devicecontrol.domain.repositories.DeviceRepository;
-import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
-import com.electrocorp.electrocorpplatform.energymonitoring.domain.repositories.EnergyReadingRepository;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyMonitoringContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.energymonitoring.EnergyReadingSnapshot;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.CreateConsumptionReportCommand;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.CreateEnergyGoalCommand;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.GenerateConsumptionReportCommand;
@@ -44,7 +44,7 @@ public class ReportingApplicationService {
     private final ConsumptionReportRepository reportRepository;
     private final EnergyGoalRepository goalRepository;
     private final ReportingEventRepository reportingEventRepository;
-    private final EnergyReadingRepository energyReadingRepository;
+    private final EnergyMonitoringContextFacade energyMonitoringContextFacade;
     private final DeviceGroupDeviceRepository deviceGroupDeviceRepository;
     private final DeviceAssignmentRepository deviceAssignmentRepository;
     private final DeviceRepository deviceRepository;
@@ -104,8 +104,8 @@ public class ReportingApplicationService {
         var startDateTime = command.startDate().atStartOfDay();
         var endDateTime = command.endDate().atTime(LocalTime.MAX);
 
-        List<EnergyReading> readings = energyReadingRepository
-                .findByUserIdAndRecordedAtBetween(
+        List<EnergyReadingSnapshot> readings = energyMonitoringContextFacade
+                .findReadings(
                         command.userId(),
                         startDateTime,
                         endDateTime
@@ -119,7 +119,7 @@ public class ReportingApplicationService {
         }
 
         BigDecimal totalWatts = readings.stream()
-                .map(EnergyReading::getWatts)
+                .map(EnergyReadingSnapshot::watts)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal averageWatts = totalWatts.divide(
@@ -129,7 +129,7 @@ public class ReportingApplicationService {
         );
 
         BigDecimal highestWatts = readings.stream()
-                .map(EnergyReading::getWatts)
+                .map(EnergyReadingSnapshot::watts)
                 .max(BigDecimal::compareTo)
                 .orElse(BigDecimal.ZERO);
 
@@ -263,12 +263,12 @@ public class ReportingApplicationService {
 
         Set<Long> scopedDeviceIds = getScopedDeviceIds(goal);
 
-        BigDecimal currentKilowattHours = energyReadingRepository
-                .findByUserIdAndRecordedAtBetween(goal.getUserId(), startDateTime, endDateTime)
+        BigDecimal currentKilowattHours = energyMonitoringContextFacade
+                .findReadings(goal.getUserId(), startDateTime, endDateTime)
                 .stream()
                 .filter(reading -> matchesGoalScope(reading, goal, scopedDeviceIds))
                 .filter(reading -> matchesActiveWindow(reading, goal))
-                .map(reading -> reading.getKilowattHours() != null ? reading.getKilowattHours() : BigDecimal.ZERO)
+                .map(reading -> reading.kilowattHours() != null ? reading.kilowattHours() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         goal.setCurrentKilowattHours(currentKilowattHours);
@@ -282,26 +282,26 @@ public class ReportingApplicationService {
         return goal;
     }
 
-    private boolean matchesGoalScope(EnergyReading reading, EnergyGoal goal, Set<Long> scopedDeviceIds) {
+    private boolean matchesGoalScope(EnergyReadingSnapshot reading, EnergyGoal goal, Set<Long> scopedDeviceIds) {
         String scopeType = normalizeScopeType(goal.getScopeType());
 
         if ("DEVICE".equals(scopeType)) {
-            return goal.getScopeId() != null && goal.getScopeId().equals(reading.getDeviceId());
+            return goal.getScopeId() != null && goal.getScopeId().equals(reading.deviceId());
         }
 
         if ("GROUP".equals(scopeType) || "WORKPLACE".equals(scopeType) || "ROOM".equals(scopeType)) {
-            return scopedDeviceIds.contains(reading.getDeviceId());
+            return scopedDeviceIds.contains(reading.deviceId());
         }
 
         return true;
     }
 
-    private boolean matchesActiveWindow(EnergyReading reading, EnergyGoal goal) {
-        if (goal.getActiveFrom() == null || goal.getActiveTo() == null || reading.getRecordedAt() == null) {
+    private boolean matchesActiveWindow(EnergyReadingSnapshot reading, EnergyGoal goal) {
+        if (goal.getActiveFrom() == null || goal.getActiveTo() == null || reading.recordedAt() == null) {
             return true;
         }
 
-        LocalTime recordedTime = reading.getRecordedAt().toLocalTime();
+        LocalTime recordedTime = reading.recordedAt().toLocalTime();
         LocalTime activeFrom = goal.getActiveFrom();
         LocalTime activeTo = goal.getActiveTo();
 

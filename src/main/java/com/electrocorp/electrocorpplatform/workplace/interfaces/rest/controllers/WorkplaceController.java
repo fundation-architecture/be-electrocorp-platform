@@ -9,8 +9,8 @@ import com.electrocorp.electrocorpplatform.workplace.interfaces.rest.transform.C
 import com.electrocorp.electrocorpplatform.workplace.interfaces.rest.transform.DeviceAssignmentResourceFromEntityAssembler;
 import com.electrocorp.electrocorpplatform.workplace.interfaces.rest.transform.LocationResourceFromEntityAssembler;
 import com.electrocorp.electrocorpplatform.workplace.interfaces.rest.transform.RoomResourceFromEntityAssembler;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

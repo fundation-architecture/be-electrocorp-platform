@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.reporting.application.internal.eventhandlers;
 
-import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.events.EnergyThresholdExceededIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.EnergyThresholdExceededIntegrationEvent;
 import com.electrocorp.electrocorpplatform.reporting.application.commandservices.ReportingCommandService;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.RecordReportingEventCommand;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.notifications.infrastructure.delivery;
 
-import com.electrocorp.electrocorpplatform.iam.domain.repositories.UserRepository;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.IamContextFacade;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.Alert;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.NotificationPreference;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.results.NotificationDeliveryDecision;
@@ -24,7 +24,7 @@ public class MailchimpNotificationDeliveryAdapter implements NotificationDeliver
     private static final Logger LOGGER = LoggerFactory.getLogger(MailchimpNotificationDeliveryAdapter.class);
 
     private final RestClient restClient;
-    private final UserRepository userRepository;
+    private final IamContextFacade iamContextFacade;
 
     @Value("${electrocorp.integrations.mailchimp.api-key:}")
     private String mailchimpApiKey;
@@ -38,9 +38,9 @@ public class MailchimpNotificationDeliveryAdapter implements NotificationDeliver
     @Value("${electrocorp.integrations.mailchimp.from-name:ElectroCorp}")
     private String fromName;
 
-    public MailchimpNotificationDeliveryAdapter(RestClient.Builder restClientBuilder, UserRepository userRepository) {
+    public MailchimpNotificationDeliveryAdapter(RestClient.Builder restClientBuilder, IamContextFacade iamContextFacade) {
         this.restClient = restClientBuilder.build();
-        this.userRepository = userRepository;
+        this.iamContextFacade = iamContextFacade;
     }
 
     @Override
@@ -145,9 +145,9 @@ public class MailchimpNotificationDeliveryAdapter implements NotificationDeliver
             return Optional.empty();
         }
 
-        return userRepository.findById(alert.getUserId())
-                .filter(user -> user.getEmail() != null && !user.getEmail().isBlank())
-                .map(user -> user.getEmail().trim().toLowerCase());
+        return iamContextFacade.findUserEmail(alert.getUserId())
+                .filter(email -> !email.isBlank())
+                .map(email -> email.trim().toLowerCase());
     }
 
     private boolean hasMailchimpCredentials() {

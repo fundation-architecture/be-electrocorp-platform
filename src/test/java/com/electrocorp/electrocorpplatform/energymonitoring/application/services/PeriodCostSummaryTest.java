@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.energymonitoring.application.services;
 
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.factories.EnergyReadingFactory;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.aggregates.EnergyReading;
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.repositories.EnergyReadingRepository;
@@ -9,7 +9,6 @@ import com.electrocorp.electrocorpplatform.energymonitoring.domain.services.Ener
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.services.MonthlyCostProjectionService;
 import com.electrocorp.electrocorpplatform.energymonitoring.infrastructure.cache.NoOpConsumptionSummaryCache;
 import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.rest.resources.PeriodCostSummaryResource;
-import com.electrocorp.electrocorpplatform.notifications.application.facades.ActiveAlertsOverview;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -33,7 +32,7 @@ class PeriodCostSummaryTest {
     private final EnergyMonitoringApplicationService queryService = new EnergyMonitoringApplicationService(
             repository,
             mock(DeviceControlContextFacade.class),
-            userId -> ActiveAlertsOverview.empty(),
+            new StubNotificationsContextFacade(),
             new CurrentConsumptionService(),
             new NoOpConsumptionSummaryCache(),
             new EnergyCostCalculator(() -> new BigDecimal("0.75")),

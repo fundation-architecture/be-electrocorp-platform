@@ -1,8 +1,8 @@
 package com.electrocorp.electrocorpplatform.iam.interfaces.rest.controllers;
 
 import com.electrocorp.electrocorpplatform.iam.application.queryservices.AccessProfileQueryService;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import com.electrocorp.electrocorpplatform.iam.interfaces.rest.resources.AccessProfileResource;
 import com.electrocorp.electrocorpplatform.iam.interfaces.rest.transform.AccessProfileResourceFromResultAssembler;
 import lombok.RequiredArgsConstructor;

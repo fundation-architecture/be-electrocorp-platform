@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.workplace.application.services;
 
-import com.electrocorp.electrocorpplatform.devicecontrol.application.facades.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
 import com.electrocorp.electrocorpplatform.shared.application.events.DomainEventPublisher;
 import com.electrocorp.electrocorpplatform.workplace.application.commandservices.WorkplaceCommandService;
 import com.electrocorp.electrocorpplatform.workplace.application.queryservices.WorkplaceQueryService;

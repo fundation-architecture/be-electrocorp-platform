@@ -1,7 +1,7 @@
 package com.electrocorp.electrocorpplatform.energymonitoring.application.internal.eventhandlers;
 
 import com.electrocorp.electrocorpplatform.energymonitoring.domain.model.events.EnergyThresholdExceededEvent;
-import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.events.EnergyThresholdExceededIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.EnergyThresholdExceededIntegrationEvent;
 import com.electrocorp.electrocorpplatform.shared.application.events.IntegrationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -16,6 +16,17 @@ public class EnergyThresholdExceededEventHandler {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(EnergyThresholdExceededEvent event) {
-        integrationEventPublisher.publish(EnergyThresholdExceededIntegrationEvent.from(event));
+        integrationEventPublisher.publish(toIntegrationEvent(event));
+    }
+
+    private static EnergyThresholdExceededIntegrationEvent toIntegrationEvent(EnergyThresholdExceededEvent event) {
+        return new EnergyThresholdExceededIntegrationEvent(
+                event.userId(),
+                event.deviceId(),
+                event.deviceName(),
+                event.watts(),
+                event.thresholdWatts(),
+                event.occurredOn()
+        );
     }
 }

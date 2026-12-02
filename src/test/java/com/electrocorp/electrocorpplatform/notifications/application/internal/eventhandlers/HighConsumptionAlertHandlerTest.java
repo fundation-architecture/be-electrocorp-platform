@@ -1,6 +1,6 @@
 package com.electrocorp.electrocorpplatform.notifications.application.internal.eventhandlers;
 
-import com.electrocorp.electrocorpplatform.energymonitoring.interfaces.events.EnergyThresholdExceededIntegrationEvent;
+import com.electrocorp.electrocorpplatform.shared.contracts.events.EnergyThresholdExceededIntegrationEvent;
 import com.electrocorp.electrocorpplatform.notifications.application.services.NotificationApplicationService;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.commands.CreateAlertCommand;
 import com.electrocorp.electrocorpplatform.notifications.domain.model.valueobjects.RuleScopeType;

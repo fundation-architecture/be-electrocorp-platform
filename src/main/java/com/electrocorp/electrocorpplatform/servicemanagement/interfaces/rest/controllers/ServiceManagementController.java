@@ -6,8 +6,8 @@ import com.electrocorp.electrocorpplatform.servicemanagement.domain.model.comman
 import com.electrocorp.electrocorpplatform.servicemanagement.domain.model.commands.DeleteSupportTicketCommand;
 import com.electrocorp.electrocorpplatform.servicemanagement.interfaces.rest.resources.*;
 import com.electrocorp.electrocorpplatform.servicemanagement.interfaces.rest.transform.*;
-import com.electrocorp.electrocorpplatform.iam.application.security.AccessAuthorizationService;
-import com.electrocorp.electrocorpplatform.iam.domain.model.AccessPermission;
+import com.electrocorp.electrocorpplatform.shared.infrastructure.security.AccessAuthorizationService;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.AccessPermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

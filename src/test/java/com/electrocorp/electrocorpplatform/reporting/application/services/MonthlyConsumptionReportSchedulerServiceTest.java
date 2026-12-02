@@ -1,43 +1,38 @@
 package com.electrocorp.electrocorpplatform.reporting.application.services;
 
-import com.electrocorp.electrocorpplatform.iam.domain.model.aggregates.User;
-import com.electrocorp.electrocorpplatform.iam.domain.repositories.UserRepository;
-import com.electrocorp.electrocorpplatform.notifications.application.commandservices.NotificationCommandService;
-import com.electrocorp.electrocorpplatform.notifications.domain.model.aggregates.NotificationPreference;
-import com.electrocorp.electrocorpplatform.notifications.domain.model.commands.CreateAlertCommand;
-import com.electrocorp.electrocorpplatform.notifications.domain.repositories.NotificationPreferenceRepository;
 import com.electrocorp.electrocorpplatform.reporting.application.commandservices.ReportingCommandService;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.aggregates.ConsumptionReport;
 import com.electrocorp.electrocorpplatform.reporting.domain.model.commands.GenerateConsumptionReportCommand;
+import com.electrocorp.electrocorpplatform.shared.contracts.iam.IamContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.AlertNotificationRequest;
+import com.electrocorp.electrocorpplatform.shared.contracts.notifications.NotificationsContextFacade;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class MonthlyConsumptionReportSchedulerServiceTest {
 
+    private final IamContextFacade iamContextFacade = mock(IamContextFacade.class);
+    private final NotificationsContextFacade notificationsContextFacade = mock(NotificationsContextFacade.class);
+    private final ReportingCommandService reportingCommandService = mock(ReportingCommandService.class);
+    private final MonthlyConsumptionReportSchedulerService scheduler = new MonthlyConsumptionReportSchedulerService(
+            iamContextFacade,
+            notificationsContextFacade,
+            reportingCommandService
+    );
+
     @Test
     void generatesMonthlyReportAndNotificationForActiveUser() {
-        UserRepository userRepository = mock(UserRepository.class);
-        NotificationPreferenceRepository preferenceRepository = mock(NotificationPreferenceRepository.class);
-        ReportingCommandService reportingCommandService = mock(ReportingCommandService.class);
-        NotificationCommandService notificationCommandService = mock(NotificationCommandService.class);
-        MonthlyConsumptionReportSchedulerService scheduler = new MonthlyConsumptionReportSchedulerService(
-                userRepository,
-                preferenceRepository,
-                reportingCommandService,
-                notificationCommandService
-        );
-        User user = activeUser(42L);
         LocalDate start = LocalDate.of(2026, 6, 1);
         LocalDate end = LocalDate.of(2026, 6, 30);
         ConsumptionReport report = new ConsumptionReport(
@@ -49,8 +44,8 @@ class MonthlyConsumptionReportSchedulerServiceTest {
                 end
         );
 
-        when(userRepository.findAll()).thenReturn(List.of(user));
-        when(preferenceRepository.findByUserId(42L)).thenReturn(Optional.empty());
+        when(iamContextFacade.findActiveUserIds()).thenReturn(List.of(42L));
+        when(notificationsContextFacade.monthlyReportEmailEnabled(42L)).thenReturn(true);
         when(reportingCommandService.handle(argThat((GenerateConsumptionReportCommand command) ->
                 command.userId().equals(42L)
                         && command.startDate().equals(start)
@@ -59,45 +54,22 @@ class MonthlyConsumptionReportSchedulerServiceTest {
 
         scheduler.generateReportsForPeriod(start, end);
 
-        verify(notificationCommandService).handle(argThat((CreateAlertCommand command) ->
-                command.userId().equals(42L)
-                        && command.sourceType().equals("REPORT")
-                        && command.eventType().equals("REPORT_SUMMARY")
-                        && command.threadKey().equals("REPORT:42:2026-06-01:2026-06-30")
+        verify(notificationsContextFacade).createAlert(argThat((AlertNotificationRequest request) ->
+                request.userId().equals(42L)
+                        && request.sourceType().equals("REPORT")
+                        && request.eventType().equals("REPORT_SUMMARY")
+                        && request.threadKey().equals("REPORT:42:2026-06-01:2026-06-30")
         ));
     }
 
     @Test
     void skipsUserWhenMonthlyReportPreferenceIsDisabled() {
-        UserRepository userRepository = mock(UserRepository.class);
-        NotificationPreferenceRepository preferenceRepository = mock(NotificationPreferenceRepository.class);
-        ReportingCommandService reportingCommandService = mock(ReportingCommandService.class);
-        NotificationCommandService notificationCommandService = mock(NotificationCommandService.class);
-        MonthlyConsumptionReportSchedulerService scheduler = new MonthlyConsumptionReportSchedulerService(
-                userRepository,
-                preferenceRepository,
-                reportingCommandService,
-                notificationCommandService
-        );
-        User user = activeUser(7L);
-        NotificationPreference preference = new NotificationPreference();
-        preference.setUserId(7L);
-        preference.setMonthlyReportEnabled(false);
-
-        when(userRepository.findAll()).thenReturn(List.of(user));
-        when(preferenceRepository.findByUserId(7L)).thenReturn(Optional.of(preference));
+        when(iamContextFacade.findActiveUserIds()).thenReturn(List.of(7L));
+        when(notificationsContextFacade.monthlyReportEmailEnabled(7L)).thenReturn(false);
 
         scheduler.generateReportsForPeriod(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30));
 
-        verifyNoInteractions(reportingCommandService, notificationCommandService);
-    }
-
-    private User activeUser(Long id) {
-        User user = new User();
-        ReflectionTestUtils.setField(user, "id", id);
-        user.setFullName("ElectroCorp User");
-        user.setEmail("user@example.com");
-        user.setPasswordHash("hash");
-        return user;
+        verifyNoInteractions(reportingCommandService);
+        verify(notificationsContextFacade, never()).createAlert(any());
     }
 }
