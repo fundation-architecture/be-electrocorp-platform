@@ -21,6 +21,7 @@
         <module>energy-monitoring-service</module>
         <module>notifications-service</module>
         <module>core-service</module>
+        <module>api-gateway</module>
         <module>platform-tests</module>
     </modules>
 
@@ -28,10 +29,18 @@
         <java.version>17</java.version>
         <springdoc.version>3.0.3</springdoc.version>
         <cucumber.version>7.18.1</cucumber.version>
+        <spring-cloud.version>2025.1.5</spring-cloud.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>com.electrocorp</groupId>
                 <artifactId>shared-kernel</artifactId>
