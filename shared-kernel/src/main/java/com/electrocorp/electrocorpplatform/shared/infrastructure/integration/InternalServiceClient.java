@@ -1,5 +1,6 @@
 package com.electrocorp.electrocorpplatform.shared.infrastructure.integration;
 
+import com.electrocorp.electrocorpplatform.shared.domain.exceptions.BusinessRuleException;
 import com.electrocorp.electrocorpplatform.shared.domain.exceptions.ConflictException;
 import com.electrocorp.electrocorpplatform.shared.domain.exceptions.ResourceNotFoundException;
 import org.springframework.core.ParameterizedTypeReference;
@@ -23,7 +24,7 @@ import java.util.function.Supplier;
  * Cliente HTTP para la API interna (/internal/v1/**) de otro servicio. Traduce las respuestas de error a
  * las mismas excepciones que lanzaba el monolito, de modo que el codigo que usa un contrato se comporta
  * igual si la implementacion es local o remota:
- * 400/422 -> IllegalArgumentException, 404 -> ResourceNotFoundException, 401/403 -> AccessDeniedException,
+ * 400 -> IllegalArgumentException, 422 -> BusinessRuleException, 404 -> ResourceNotFoundException, 401/403 -> AccessDeniedException,
  * 409 -> ConflictException y 5xx o sin conexion -> IllegalStateException.
  */
 public class InternalServiceClient {
@@ -77,6 +78,15 @@ public class InternalServiceClient {
                 .toBodilessEntity());
     }
 
+    public void put(String uri, Object body, Object... variables) {
+        call(() -> restClient.put().uri(uri, variables)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, this::raise)
+                .toBodilessEntity());
+    }
+
     private <T> T call(Supplier<T> request) {
         try {
             return request.get();
@@ -89,7 +99,8 @@ public class InternalServiceClient {
         int status = response.getStatusCode().value();
         String message = errorMessage(response);
         switch (status) {
-            case 400, 422 -> throw new IllegalArgumentException(message);
+            case 400 -> throw new IllegalArgumentException(message);
+            case 422 -> throw new BusinessRuleException(message);
             case 401, 403 -> throw new AccessDeniedException(message);
             case 404 -> throw new ResourceNotFoundException(message);
             case 409 -> throw new ConflictException(message);
