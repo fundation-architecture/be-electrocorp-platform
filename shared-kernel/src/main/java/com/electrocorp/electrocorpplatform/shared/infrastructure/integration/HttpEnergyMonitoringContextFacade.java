@@ -27,12 +27,15 @@ public class HttpEnergyMonitoringContextFacade implements EnergyMonitoringContex
 
     @Override
     public void recordStatusTransition(DeviceSnapshot device, boolean wasActive) {
-        client.post("/internal/v1/energy-monitoring/status-transitions", new DeviceStatusTransition(device, wasActive));
+        // El comando sobre el dispositivo no debe fallar si Energy Monitoring no responde (QA-01, QA-03).
+        ServiceFallback.orSkip("Energy usage transition",
+                () -> client.post("/internal/v1/energy-monitoring/status-transitions", new DeviceStatusTransition(device, wasActive)));
     }
 
     @Override
     public void closeUsage(DeviceSnapshot device) {
-        client.post("/internal/v1/energy-monitoring/usage-closures", device);
+        ServiceFallback.orSkip("Energy usage closure",
+                () -> client.post("/internal/v1/energy-monitoring/usage-closures", device));
     }
 
     @Override
