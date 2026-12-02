@@ -106,6 +106,17 @@ class HttpContractAdaptersTest {
     }
 
     @Test
+    void dashboardAlertsDegradeToEmptyWhenNotificationsIsDown() {
+        // Arrange
+        HttpNotificationsContextFacade facade = new HttpNotificationsContextFacade(new InternalServiceClient(
+                org.springframework.web.client.RestClient.builder(), "notifications-service", "http://127.0.0.1:1", Duration.ofMillis(300)));
+
+        // Act and Assert
+        assertThat(facade.getActiveAlertsOverview(7L).activeAlerts()).isZero();
+        assertThat(facade.findConsumptionLimitWatts(7L, 3L)).isEmpty();
+    }
+
+    @Test
     void alertSourceOfAnotherUserIsRejected() throws IOException {
         // Arrange
         server = new StubServiceServer().on("GET /internal/v1/core/ownership/users/7/sources/ROUTINE/4", 400,
