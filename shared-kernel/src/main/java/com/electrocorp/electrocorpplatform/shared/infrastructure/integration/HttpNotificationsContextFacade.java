@@ -22,21 +22,28 @@ public class HttpNotificationsContextFacade implements NotificationsContextFacad
 
     @Override
     public ActiveAlertsOverview getActiveAlertsOverview(Long userId) {
-        ActiveAlertsOverview overview = client.get("/internal/v1/notifications/users/{userId}/active-alerts-overview",
-                ActiveAlertsOverview.class, userId);
+        // Las alertas son un dato complementario del panel: si Notifications no responde, el resumen sigue (QA-03).
+        ActiveAlertsOverview overview = ServiceFallback.orDefault("Active alerts overview",
+                () -> client.get("/internal/v1/notifications/users/{userId}/active-alerts-overview",
+                        ActiveAlertsOverview.class, userId),
+                ActiveAlertsOverview.empty());
         return overview == null ? ActiveAlertsOverview.empty() : overview;
     }
 
     @Override
     public Optional<BigDecimal> findConsumptionLimitWatts(Long userId, Long deviceId) {
-        return client.find("/internal/v1/notifications/users/{userId}/devices/{deviceId}/consumption-limit",
-                BigDecimal.class, userId, deviceId);
+        // Sin respuesta de Notifications se usa el limite general de consumo elevado.
+        return ServiceFallback.orDefault("Consumption limit",
+                () -> client.find("/internal/v1/notifications/users/{userId}/devices/{deviceId}/consumption-limit",
+                        BigDecimal.class, userId, deviceId),
+                Optional.empty());
     }
 
     @Override
     public NotificationsOverview getNotificationsOverview(Long userId) {
-        NotificationsOverview overview = client.get("/internal/v1/notifications/users/{userId}/overview",
-                NotificationsOverview.class, userId);
+        NotificationsOverview overview = ServiceFallback.orDefault("Notifications overview",
+                () -> client.get("/internal/v1/notifications/users/{userId}/overview", NotificationsOverview.class, userId),
+                NotificationsOverview.empty());
         return overview == null ? NotificationsOverview.empty() : overview;
     }
 
