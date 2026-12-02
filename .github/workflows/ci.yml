@@ -1,7 +1,8 @@
-# Integracion continua del backend de ElectroCorp (Sprint 3, T-19).
-# Compila el proyecto y ejecuta las pruebas unitarias, de integracion y de aceptacion (Cucumber)
-# en cada push a main, develop o ramas feature/*, y en cada pull request hacia main o develop.
-# Los reportes de Surefire se conservan como artefacto de cada ejecucion.
+# Integracion continua del backend de ElectroCorp (Sprint 4, T-13).
+# 1. Compila los siete modulos y ejecuta las pruebas unitarias de cada servicio, las de los adaptadores HTTP,
+#    las de integracion con Testcontainers (PostgreSQL, Redis y RabbitMQ) y las de aceptacion (Cucumber).
+# 2. Valida docker-compose.yml y construye la imagen de cada microservicio.
+# Se ejecuta en cada push a main, develop o ramas feature/*, y en cada pull request hacia main o develop.
 
 name: CI
 
@@ -17,9 +18,9 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Compilar y probar (Java 17)
+    name: Compilar y probar los modulos (Java 17)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Obtener el codigo del commit
@@ -32,7 +33,7 @@ jobs:
           java-version: "17"
           cache: maven
 
-      - name: Compilar y ejecutar las pruebas
+      - name: Compilar y ejecutar las pruebas de todos los modulos
         run: ./mvnw -B -ntp verify
 
       - name: Conservar los reportes de pruebas
@@ -40,12 +41,35 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports-${{ github.sha }}
-          path: target/surefire-reports/
+          path: "**/target/surefire-reports/"
           retention-days: 14
 
-      - name: Resumen de pruebas
+      - name: Resumen de pruebas por modulo
         if: always()
         run: |
           echo "## Resultado de las pruebas" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          grep -h "Tests run:" target/surefire-reports/*.txt | tail -n 30 >> "$GITHUB_STEP_SUMMARY" || true
+          echo "| Modulo | Pruebas | Fallas | Errores | Omitidas |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|--------|---------|--------|---------|----------|" >> "$GITHUB_STEP_SUMMARY"
+          for module in shared-kernel iam-service energy-monitoring-service notifications-service core-service api-gateway platform-tests; do
+            cat "$module"/target/surefire-reports/*.txt 2>/dev/null | grep -h "Tests run:" | \
+              awk -v m="$module" -F'[:,]' '{t+=$2; f+=$4; e+=$6; s+=$8} END {printf "| %s | %d | %d | %d | %d |\n", m, t, f, e, s}' >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  docker-images:
+    name: Validar Docker Compose y construir las imagenes
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    timeout-minutes: 25
+
+    steps:
+      - name: Obtener el codigo del commit
+        uses: actions/checkout@v4
+
+      - name: Validar docker-compose.yml con las variables de ejemplo
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      - name: Construir las imagenes de los cinco servicios
+        run: docker compose build
