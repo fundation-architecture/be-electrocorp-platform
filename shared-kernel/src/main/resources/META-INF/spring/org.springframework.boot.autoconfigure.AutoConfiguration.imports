@@ -1,0 +1,2 @@
+com.electrocorp.electrocorpplatform.shared.infrastructure.integration.RemoteContractsAutoConfiguration
+com.electrocorp.electrocorpplatform.shared.infrastructure.messaging.RabbitMessagingAutoConfiguration

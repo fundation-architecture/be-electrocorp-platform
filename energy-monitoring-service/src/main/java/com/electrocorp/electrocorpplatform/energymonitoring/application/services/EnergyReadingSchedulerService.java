@@ -1,0 +1,55 @@
+package com.electrocorp.electrocorpplatform.energymonitoring.application.services;
+
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceControlContextFacade;
+import com.electrocorp.electrocorpplatform.shared.contracts.devicecontrol.DeviceSnapshot;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.SchedulingConfigurer;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Planificador de ingesta (Telemetry Ingestion). Es el unico punto que registra los
+ * intervalos pendientes de los dispositivos encendidos; las consultas del panel ya no escriben datos.
+ */
+@Service
+@RequiredArgsConstructor
+public class EnergyReadingSchedulerService implements SchedulingConfigurer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnergyReadingSchedulerService.class);
+
+    private final DeviceControlContextFacade deviceControlContextFacade;
+    private final EnergyReadingRecorderService recorderService;
+    private final EnergySamplingSettingsService settingsService;
+
+    public void recordDueActiveDeviceIntervals() {
+        int sampleSeconds = settingsService.getSampleSeconds();
+        List<DeviceSnapshot> activeDevices = deviceControlContextFacade.findActiveDevices();
+
+        activeDevices.forEach(device -> recordDueActiveDeviceInterval(device, sampleSeconds));
+    }
+
+    private void recordDueActiveDeviceInterval(DeviceSnapshot device, int sampleSeconds) {
+        try {
+            recorderService.recordActiveDeviceIntervalIfDue(device, sampleSeconds);
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Could not record scheduled energy reading for device {}", device.id(), exception);
+        }
+    }
+
+    @Override
+    public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
+        taskRegistrar.addTriggerTask(
+                this::recordDueActiveDeviceIntervals,
+                context -> {
+                    Instant lastCompletion = context.lastCompletion();
+                    Instant nextRunBase = lastCompletion != null ? lastCompletion : Instant.now();
+                    return nextRunBase.plusSeconds(settingsService.getSampleSeconds());
+                }
+        );
+    }
+}
